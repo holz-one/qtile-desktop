@@ -42,6 +42,9 @@ CORE_APT_PACKAGES=(
     "rkhunter"
     "chkrootkit"
     "playerctl"
+    "fonts-jetbrains-mono"
+    "fonts-font-awesome" 
+    "fonts-powerline"
     
     # C/Python Headers & Cairo Build Dependencies
     "python3-pip"
@@ -58,6 +61,7 @@ CORE_APT_PACKAGES=(
     "x11-xserver-utils"
     "papirus-icon-theme"
     "i3lock"
+    "arandr"
     
     # PipeWire & WirePlumber Audio Stack
     "pipewire"
@@ -153,5 +157,17 @@ sudo systemctl start clamav-freshclam || true
 echo "📦 Updating RKHunter database..."
 sudo rkhunter --propupd || true
 sudo rkhunter --update || true
+
+echo "🔤 Installing JetBrains Mono & Nerd Font Symbols..."
+
+mkdir -p "$HOME/.local/share/fonts"
+if [ ! -f "$HOME/.local/share/fonts/SymbolsNerdFontMono-Regular.ttf" ]; then
+    curl -fLo "$HOME/.local/share/fonts/NerdFontsSymbolsOnly.zip" \
+      https://github.com/ryanoasis/nerd-fonts/releases/download/v3.2.1/NerdFontsSymbolsOnly.zip
+    unzip -o "$HOME/.local/share/fonts/NerdFontsSymbolsOnly.zip" -d "$HOME/.local/share/fonts/"
+    rm -f "$HOME/.local/share/fonts/NerdFontsSymbolsOnly.zip"
+    fc-cache -fv
+fi
+
 
 echo "✅ Installation complete across all detected packages!"

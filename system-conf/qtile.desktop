@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Qtile (uv)
+Comment=Qtile Window Manager
+Exec=/home/kholz/.local/bin/qtile start
+Type=Application
+Keywords=wm;tiling;

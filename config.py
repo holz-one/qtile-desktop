@@ -362,8 +362,8 @@ katana_slash = {
 }
 
 widget_defaults = dict(
-    font="JetBrains Mono, sans-serif",
-    fontsize=11,
+    font="JetBrains Mono, Symbols Nerd Font Mono, Font Awesome 6 Free, sans-serif",
+    fontsize=11, 
     padding=6,
     foreground=COLORS["text_white"],
 )
@@ -475,10 +475,10 @@ screens = [
                     background=COLORS["panel_mid"],
                     **katana_slash
                 ),
-
                 # Network Monitor
                 widget.Net(
-                    format="󰀂 󰇚{down:6.2f} 󰕒{up:6.2f}",
+                    font="Sans",
+                    format="🌐 ⬇️{down:6.2f} ⬆️{up:6.2f}",
                     background=COLORS["accent_red"],
                     foreground=COLORS["text_white"],
                     **katana_slash
@@ -486,17 +486,19 @@ screens = [
 
                 # CPU Usage
                 widget.CPU(
-                    format="󰍛 {load_percent}%",
+                    font="Sans",
+                    format="💻 {load_percent}%",
                     background=COLORS["panel_dark"],
                     foreground=COLORS["text_white"],
                     mouse_callbacks={
-                        'Button1': lazy.spawn(SYSINFO) 
+                        'Button1': lazy.spawn(SYSINFO)
                     },
                     **katana_slash
                 ),
 
                 # Thermal Sensor
                 widget.ThermalSensor(
+                    font="Sans",
                     format="🔥 {temp}°C",
                     background=COLORS["accent_red"],
                     foreground=COLORS["text_white"],
@@ -507,18 +509,19 @@ screens = [
 
                 # RAM Usage
                 widget.Memory(
-                    format="󰘚 {MemUsed: .1f}M",
+                    font="Sans",
+                    format="🧠 {MemUsed:.0f}{mm}",
+                    measure_mem='M',
                     background=COLORS["panel_dark"],
                     foreground=COLORS["text_white"],
                     mouse_callbacks={
                         'Button1': lazy.spawn(HTOP),
-                       
                     },
                     **katana_slash
                 ),
-
                 # Volume Widget
                 widget.Volume(
+                    font="Sans",
                     fmt="🔊 {}",
                     background=COLORS["accent_red"],
                     foreground=COLORS["text_white"],
@@ -529,6 +532,7 @@ screens = [
                     **katana_slash
                 ),
                 widget.Battery(
+                    font="Sans",
                     format="{char} {percent:2.0%}",
                     charge_char="⚡",
                     discharge_char="🔋",
@@ -564,14 +568,15 @@ screens = [
                     **katana_slash
                 ),
                 widget.TextBox(
-                    text="󰐥",
+                    font="Sans",
+                    text="⏻",  #⚡ Or "🛑", "❌", "⏻"
                     background=COLORS["accent_red"],
                     foreground=COLORS["text_white"],
                     padding=10,
                     mouse_callbacks={
                         'Button1': lazy.spawn(POWER)
                     }
-                ),
+                ), 
             ],
             26,  
             background=COLORS["bg_dark"],
