@@ -3,8 +3,30 @@ set -euo pipefail
 
 echo "🚀 Starting Multi-Distro Qtile & Desktop Dependencies Installer..."
 
+# 1. Detect Ubuntu release and set dynamic library dependencies (t64 vs legacy)
+DYNAMIC_APT_PACKAGES=()
+if command -v lsb_release &>/dev/null; then
+    DISTRO_CODENAME=$(lsb_release -cs)
+fi
 
-# Core GUI, CLI tools, utilities, and audio stack across Ubuntu, Kali, and DietPi
+# Noble (24.04) and newer releases (e.g., 26.04) use t64 transitions
+if [[ "${DISTRO_CODENAME:-}" =~ ^(noble|resolute)$ ]] || apt-cache show libglib2.0-0t64 &>/dev/null; then
+    DYNAMIC_APT_PACKAGES+=(
+        "libglib2.0-0t64"
+        "libpango-1.0-0"
+        "libpangocairo-1.0-0"
+        "libpangoft2-1.0-0"
+    )
+else
+    DYNAMIC_APT_PACKAGES+=(
+        "libglib2.0-0"
+        "libpango-1.0-0"
+        "libpangocairo-1.0-0"
+        "pangoxft-1.0-0"
+    )
+fi
+
+# Core GUI, CLI tools, utilities, and audio stack
 CORE_APT_PACKAGES=(
     # Core Terminal & Shell
     "kitty"
@@ -21,15 +43,10 @@ CORE_APT_PACKAGES=(
     "chkrootkit"
     "playerctl"
     
-    # Python & Build Headers
+    # C/Python Headers & Cairo Build Dependencies
     "python3-pip"
     "python3-venv"
-    "python3-xcffib"
-    "python3-cairocffi"
-    "python3-setuptools"
-    "python3-dbus"
-    "python3-gi"
-    "python3-gi-cairo"
+    "python3-dev"
     "libgirepository1.0-dev"
     "libcairo2-dev"
     
@@ -54,22 +71,28 @@ echo "📦 Updating APT cache..."
 sudo apt update
 
 echo "📦 Installing core system dependencies..."
-sudo apt install -y "${CORE_APT_PACKAGES[@]}"
+sudo apt install -y "${CORE_APT_PACKAGES[@]}" "${DYNAMIC_APT_PACKAGES[@]}"
 
-# 1. Handle Qtile System Package vs. Pip Installation
-if apt-cache show qtile &>/dev/null; then
-    echo "✅ Installing Qtile via APT..."
-    sudo apt install -y qtile
-else
-    echo "⚠️ 'qtile' package not found in APT. Installing Qtile via pip..."
-    pip3 install --break-system-packages --user qtile
-fi
+# 2. Install/Update Astral UV Package Manager
+echo "⚡ Installing/Updating UV package manager..."
+curl -LsSf https://astral.sh/uv/install.sh | sh
+export PATH="$HOME/.local/bin:$PATH"
 
-# 2. Handle Qtile Extensions
-echo "🐍 Installing Python Qtile extensions..."
-pip3 install --break-system-packages --user --upgrade qtile-extras dbus-fast
+# 3. Install Qtile, qtile-extras, and mypy into isolated UV environment
+echo "🐍 Installing Qtile, qtile-extras, and mypy via uv tool..."
+uv tool install --force \
+  --with qtile-extras \
+  --with mypy \
+  --with dbus-fast \
+  "qtile[widgets]"
 
-# 3. Audio Stack Service Initialization
+# 4. Link internal mypy and stubtest binaries so `qtile check` works cleanly
+echo "🔗 Setting up PATH binaries for Qtile type checking..."
+mkdir -p "$HOME/.local/bin"
+ln -sf "$HOME/.local/share/uv/tools/qtile/bin/mypy" "$HOME/.local/bin/mypy"
+ln -sf "$HOME/.local/share/uv/tools/qtile/bin/stubtest" "$HOME/.local/bin/stubtest"
+
+# 5. Audio Stack Service Initialization
 echo "🔊 Configuring PipeWire & WirePlumber user services..."
 rm -rf ~/.local/state/wireplumber/
 
@@ -77,8 +100,7 @@ systemctl --user daemon-reload
 systemctl --user --now enable pipewire pipewire-pulse wireplumber || true
 systemctl --user restart pipewire pipewire-pulse wireplumber || true
 
-# 4. Generate Sudoers Rules for Services
-# Uses $HOME instead of ~ to ensure proper path expansion inside quotes
+# 6. Generate Sudoers Rules for Services
 SUDO_SCRIPT="${HOME}/.config/qtile/bin/make_sudoer.sh"
 
 if [ -f "$SUDO_SCRIPT" ]; then
@@ -88,9 +110,7 @@ else
     echo "⚠️  Sudoer generator script not found at $SUDO_SCRIPT (skipping)"
 fi
 
-
-
-# 5. Install Oh-My-Zsh & Powerlevel10k Theme (Non-Interactive)
+# 7. Install Oh-My-Zsh & Powerlevel10k Theme (Non-Interactive)
 echo "🐚 Installing Oh-My-Zsh & Powerlevel10k theme..."
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
     RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
@@ -106,26 +126,32 @@ if [ -f "$HOME/.zshrc" ]; then
     sed -i 's|ZSH_THEME=".*"|ZSH_THEME="powerlevel10k/powerlevel10k"|' "$HOME/.zshrc"
 fi
 
-# 6. Install Astral UV Package Manager
-echo "⚡ Installing UV package manager..."
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 7. Run Interactive Git Configuration
+# 8. Run Git Configuration (Only if not already set up)
 GIT_SETUP_SCRIPT="${HOME}/.config/qtile/bin/setup-git.sh"
-if [ -f "$GIT_SETUP_SCRIPT" ]; then
+
+echo "⚙️ Checking Git configuration..."
+GIT_USER_NAME=$(git config --global user.name || true)
+GIT_USER_EMAIL=$(git config --global user.email || true)
+
+if [ -n "$GIT_USER_NAME" ] && [ -n "$GIT_USER_EMAIL" ]; then
+    echo "✅ Git profile already configured for: $GIT_USER_NAME <$GIT_USER_EMAIL>"
+elif [ -f "$GIT_SETUP_SCRIPT" ]; then
+    echo "🔧 Running interactive Git setup script..."
     chmod +x "$GIT_SETUP_SCRIPT"
     "$GIT_SETUP_SCRIPT"
+else
+    echo "⚠️ Git profile missing, but setup script not found at $GIT_SETUP_SCRIPT"
 fi
 
-# 8. ClamAV Update
-echo "📦 Updating Clam AV "
-sudo systemctl stop clamav-freshclam
-sudo freshclam
-sudo systemctl start clamav-freshclam
+# 9. ClamAV Update
+echo "📦 Updating ClamAV definitions..."
+sudo systemctl stop clamav-freshclam || true
+sudo freshclam || true
+sudo systemctl start clamav-freshclam || true
 
-# 9. RKHunter - update Rootkits and Backdoors data
-echo "📦 Updating RKHunker "
-sudo rkhunter --propupd          # Set baseline system properties
-sudo rkhunter --update           # Update rootkit signatures
+# 10. RKHunter Update
+echo "📦 Updating RKHunter database..."
+sudo rkhunter --propupd || true
+sudo rkhunter --update || true
 
 echo "✅ Installation complete across all detected packages!"
