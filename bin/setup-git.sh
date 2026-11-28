@@ -7,12 +7,13 @@ set -euo pipefail
 echo "⚙️ Configuring Global Git Settings..."
 
 # 1. Prompt for User Name
-DEFAULT_NAME="$USER"
+DEFAULT_NAME="${USER:-kholz}"
 read -rp "Enter your Git Name [$DEFAULT_NAME]: " GIT_NAME
 GIT_NAME="${GIT_NAME:-$DEFAULT_NAME}"
 
-# 2. Prompt for User Email
-DEFAULT_EMAIL="$USER@$HOST"
+# 2. Prompt for User Email (safe hostname fallback for bash set -u)
+DETECTED_HOST="${HOSTNAME:-$(hostname 2>/dev/null || echo 'local')}"
+DEFAULT_EMAIL="${USER:-user}@${DETECTED_HOST}"
 read -rp "Enter your Git Email [$DEFAULT_EMAIL]: " GIT_EMAIL
 GIT_EMAIL="${GIT_EMAIL:-$DEFAULT_EMAIL}"
 

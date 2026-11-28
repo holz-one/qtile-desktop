@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Qtile (uv)
-Comment=Qtile Window Manager
-Exec=/home/kholz/.local/bin/qtile start
+Comment=Qtile Window Manager via Astral UV
+Exec=/usr/local/bin/qtile-session
 Type=Application
 Keywords=wm;tiling;

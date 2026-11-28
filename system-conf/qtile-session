@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Universal Qtile Session Runner
+# Compatible with SDDM, LightDM, GDM, and startx across Ubuntu, Lubuntu, and DietPi.
+
+# Ensure user binaries are prioritized in PATH
+export PATH="$HOME/.local/bin:$HOME/.local/share/uv/tools/qtile/bin:$PATH"
+
+# Source environment files if present
+[ -f "$HOME/.profile" ] && . "$HOME/.profile"
+[ -f "$HOME/.xsessionrc" ] && . "$HOME/.xsessionrc"
+
+# Launch Qtile via whichever method is installed
+if command -v qtile &>/dev/null; then
+    exec qtile start
+elif [ -x "$HOME/.local/bin/qtile" ]; then
+    exec "$HOME/.local/bin/qtile" start
+elif [ -x "$HOME/.local/share/uv/tools/qtile/bin/qtile" ]; then
+    exec "$HOME/.local/share/uv/tools/qtile/bin/qtile" start
+else
+    echo "ERROR: Qtile executable could not be found!" >&2
+    exit 1
+fi
